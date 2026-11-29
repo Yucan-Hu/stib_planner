@@ -492,10 +492,10 @@ export function apply(ctx, config) {
             motif: { type: 'string', description: '用于定位目标区域的一段序列；与 start/end 二选一' },
             start: { type: 'integer', description: '目标区间起点（0-based），需与 end 同用' },
             end: { type: 'integer', description: '目标区间终点（0-based, exclusive），需与 start 同用' },
-            species: { type: 'string', description: '目标物种；影响氯霉素浓度与接合气氛推荐' },
+            species: { type: 'string', description: '目标物种；影响氯霉素浓度与接合条件推荐' },
             top: { type: 'integer', description: '返回的 sgRNA 候选数，默认 5' },
             maxMismatch: { type: 'integer', description: '脱靶枚举错配上限，默认 4（≤4 保证不漏检）' },
-            community: { type: 'boolean', description: '是否菌群编辑（接合气氛转为厌氧推荐）' },
+            community: { type: 'boolean', description: '是否菌群编辑（接合条件转为厌氧推荐）' },
             detailed: { type: 'boolean', description: 'true = 输出**完整定制实验协议**（动手前核对清单、Golden Gate 与 Gibson 的'
                     + '精确体系体积与程序、接合分步、鉴定流程、时间轴、试剂清单），'
                     + '而不是决策摘要。**给要做实验的人用这个。**' },
@@ -645,7 +645,7 @@ export function apply(ctx, config) {
     ctx.tools.register(defineTool({
         name: 'stib_batch',
         description: '批量设计模式：在一个较宽区间（如整个基因簇）内一次给出多条候选 sgRNA，'
-            + '含 PAM 优选、落点分级与序列偏好标记。适合「还不知道该改哪个位点」的场景。',
+            + '含 PAM 优选、插入位点分级与序列偏好标记。适合「还不知道该改哪个位点」的场景。',
         parameters: {
             accession: { type: 'string', required: true, description: '基因组：accession 或**文件路径**（.gb / .fasta 均可）' },
             gene: { type: 'string', required: true, description: '区域名（用于标注）' },
@@ -684,7 +684,7 @@ export function apply(ctx, config) {
     ctx.tools.register(defineTool({
         name: 'stib_open_questions',
         description: '列出 STIB 知识中已核实的材料矛盾（如血液种类、插入窗口两处写法不一致）。'
-            + '自 v0.4 起接合气氛不再是未收敛变量 —— 已按菌株耐氧能力确定规则。',
+            + '自 v0.4 起接合条件不再是待确认事项 —— 已按菌株耐氧能力确定规则。',
         parameters: {},
         output: {
             schema: {
@@ -790,7 +790,7 @@ export function apply(ctx, config) {
             + '**三片段组装共需 6 条引物**：F1 = GA725 + Cargo1、F2 = cargo、F3 = Cargo2 + GA778'
             + '（GA725 与 GA778 **不是一对**），并逐 junction 检查三处同源区（J1/J2/J3）。'
             + '**硬性校验 cargo 是否落在转座子 LE 与 RE 之间** —— 放错位置会破坏转座子末端识别'
-            + '（转座失败，而 PCR、Gibson、菌落 PCR 全都正常，直到接合才发现转化子为零）。'
+            + '（转座失败，而 PCR、Gibson、菌落 PCR 全都正常，直到接合才发现接合子为零）。'
             + '同时检查 cargo 内的 BsaI 位点（会干扰本载体的 Golden Gate 换 sgRNA）。'
             + '产出 .dna（SnapGene）/ .gb（保底）/ .fa（构建序列）。'
             + '**两个可选插入位点**：after_le（整段替换 LE–RE 之间，cargo 长度无限制，'

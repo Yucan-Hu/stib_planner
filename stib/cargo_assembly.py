@@ -58,7 +58,7 @@ STRATEGY_REPLACE_SELECTION = "replace_selection"
 # 任意插入位点：用两侧「锚序列」定位
 # ---------------------------------------------------------------------------
 #
-# 为什么需要这个：规范里的两个位点只是**两个常用落点**，不是全部可能。
+# 为什么需要这个：规范里的两个位点只是**两个常用插入位点**，不是全部可能。
 # 用户想说"插在这两段序列之间"时，让他给两条紧邻插入点的序列，
 # 比让他数坐标可靠得多 —— 换一个载体文件（注释版本不同）也不会错位。
 #
@@ -199,7 +199,7 @@ def validate_insertion_region(
             f"插入区间 {edit_start:,}–{edit_end:,} 不在 LE 与 RE 之间"
             f"（允许范围 {le_end:,}–{re_start:,}）。\n"
             f"  LE/RE 是转座子的末端识别序列，cargo 必须落在两者**之间**。"
-            f"插进末端会在接合后表现为零转化子，且此前所有 PCR 都正常。")
+            f"插进末端会在接合后表现为零接合子，且此前所有 PCR 都正常。")
 
     if edit_start == edit_end:
         warnings.append(
@@ -674,7 +674,7 @@ def cargo_report(spec: ConstructSpec, cm, plan: AssemblyPlan,
             if bad:
                 L.append("\n> 🔴 **有引物不唯一，不要下单。** PCR 会从多个位置起始扩增，"
                          "产物是混合物；最坏情况下会得到缺失关键元件的片段，"
-                         "而 Gibson 与菌落 PCR 都还能正常，直到接合才发现零转化子。\n")
+                         "而 Gibson 与菌落 PCR 都还能正常，直到接合才发现零接合子。\n")
             else:
                 L.append(f"\n> ✅ 全部 {len(spec_rows)} 条引物的 3' 端在各自模板上唯一。\n")
 

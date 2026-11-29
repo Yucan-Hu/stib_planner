@@ -235,7 +235,7 @@ def cmd_facts(args: argparse.Namespace) -> int:
 
 
 def cmd_conflicts(args: argparse.Namespace) -> int:
-    """列出所有矛盾与未收敛变量（Demo-0 的核心产出之一）。"""
+    """列出所有矛盾与待确认事项（Demo-0 的核心产出之一）。"""
     kb = KnowledgeBase()
     for c in kb.conflicts:
         icon = {"high": "!!!", "medium": " ! ", "low": "   "}[c.severity]
@@ -381,7 +381,7 @@ def cmd_plan(args: argparse.Namespace) -> int:
     print(f"候选通过/淘汰   : {t['n_passed']} / {t['n_rejected']}（共扫描 {t['n_candidates_scanned']}）")
     ot_note = "保证不漏检" if t["offtarget_guaranteed"] else "**可能漏检**"
     print(f"脱靶阈值        : ≤{t['max_mismatch']} 错配（{ot_note}）")
-    # 落点文案与报告层保持一致：目标是**非基因区间**（中性位点/基因间区）时
+    # 插入位点文案与报告层保持一致：目标是**非基因区间**（中性位点/基因间区）时
     # 不能说「CDS」—— 那里根本没有 CDS（v0.0.9 修）。
     _place_map = (
         {"strict": "★严格区(CDS 前1/3-2/3)", "central80": "中段80%(排除前后5%)",
@@ -390,7 +390,7 @@ def cmd_plan(args: argparse.Namespace) -> int:
         {"strict": "★区间中央(前1/3-2/3)", "central80": "区间中段80%(排除前后5%)",
          "in_gene": "区间端部5%", "outside": "区间外"}
     )
-    print(f"首选落点        : "
+    print(f"首选插入位点    : "
           + (_place_map.get(plan.candidates[0].placement, "-")
              if plan.candidates else "n/a"))
     print(f"首选脱靶        : 风险分 "
@@ -424,7 +424,7 @@ def cmd_batch(args: argparse.Namespace) -> int:
     print(f"候选 扫描/通过/淘汰: {t['n_candidates_scanned']} / "
           f"{t['n_passed']} / {t['n_rejected']}")
     print()
-    print(f"{'#':>3}  {'spacer':<26}{'PAM':<5}{'落点':<10}{'GC':<5}"
+    print(f"{'#':>3}  {'spacer':<26}{'PAM':<5}{'插入位点':<10}{'GC':<5}"
           f"{'GCWGC':<7}{'±5A/T':<7}{'风险分':<7}{'总分'}")
     for i, c in enumerate(plan.candidates, 1):
         sf = c.seq_features.as_dict() if c.seq_features else {}
@@ -706,7 +706,7 @@ def cmd_cargo(args: argparse.Namespace) -> int:
         anchor_left=args.anchor_left, anchor_right=args.anchor_right)
 
     print()
-    print("=== 落点与筛选标记 ===")
+    print("=== 插入位点与筛选标记 ===")
     for w in warns:
         print(f"  {w}")
 
@@ -892,7 +892,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--prefix", help="按 key 前缀过滤，如 risk. 或 reagent.")
     sp.set_defaults(func=cmd_facts)
 
-    sp = sub.add_parser("conflicts", help="列出矛盾与未收敛变量")
+    sp = sub.add_parser("conflicts", help="列出矛盾与待确认事项")
     sp.set_defaults(func=cmd_conflicts)
 
     sp = sub.add_parser("fetch", help="从 NCBI 取回基因组")
@@ -929,7 +929,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--json", help="同时输出 JSON 路径")
     sp.add_argument("--html", help="同时输出 HTML 可视化（双击即可打开）")
     sp.add_argument("--community", action="store_true",
-                    help="菌群编辑模式（接合气氛转为厌氧推荐）")
+                    help="菌群编辑模式（接合条件转为厌氧推荐）")
     sp.add_argument("--detailed", action="store_true",
                     help="输出**完整定制实验协议**（含 Golden Gate/Gibson 体系体积、"
                          "程序、时间轴、核对清单），而非决策摘要")
@@ -980,7 +980,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--site",
                     help="预设插入位点 id（见 cargo_slot.sites）；"
                          "默认 after_selection（保留氯霉素筛选）。"
-                         "这只是**捷径** —— 想指定别的落点用 "
+                         "这只是**捷径** —— 想指定别的插入位点用 "
                          "--anchor-left/--anchor-right")
     sp.add_argument("--cargo-strand", type=int, choices=[1, -1],
                     help="cargo 所在链；-1 = 与 CmR 同向（cargo 需表达时建议）")

@@ -3,7 +3,7 @@ STIB Planner — 中性位点查找与 cargo 插入设计。
 
 ═══ 用途 ═══
 
-给**大片段 cargo**（外源功能基因、通路、报告基因）找一个安全的落点，
+给**大片段 cargo**（外源功能基因、通路、报告基因）找一个安全的插入位点，
 使插入不破坏宿主功能。这与「基因失活」是**两类不同任务**：
 
   基因失活（knockout）  目标 = 某个已知基因，插入落在 CDS 中段
@@ -72,7 +72,7 @@ class NeutralSite:
     score: float
     reasons: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
-    #: 落点相对区间中心的位置（0 = 正中）
+    #: 插入位点相对区间中心的位置（0 = 正中）
     off_center: int = 0
     #: 两侧最近的基因
     left_gene: str = ""

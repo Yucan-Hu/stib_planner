@@ -14,9 +14,9 @@ STIB Planner — cargo 校验与 Gibson 组装引物设计。
 **把 cargo 放进 LE 或 RE 内部。**
 
 后果：转座子末端识别被破坏 → 转座直接失败。而 PCR 条带、Gibson 转化、
-菌落 PCR 全都正常 —— 直到做接合才发现转化子为零，白做两周。
+菌落 PCR 全都正常 —— 直到做接合才发现接合子为零，白做两周。
 
-本模块因此把「cargo 落点」作为**硬性校验**，而不是提示。
+本模块因此把「cargo 插入位点」作为**硬性校验**，而不是提示。
 
 ═══ Gibson overlap 是什么 ═══
 
@@ -410,7 +410,7 @@ def design_assembly_primers(cargo: str, *,
         "⚠️ **cargo 必须落在 LE 与 RE 之间**，不能进入 LE 或 RE 内部，"
         "也不能插到 LE 之前（酶那一侧）。"
         "放错位置会破坏转座子末端识别 → 转座失败，"
-        "而 PCR、Gibson、菌落 PCR 全都正常，直到接合才发现转化子为零。")
+        "而 PCR、Gibson、菌落 PCR 全都正常，直到接合才发现接合子为零。")
     plan.warnings.append(
         "⚠️ cargo 引物的同源臂取自**插入位点两翼**（由本工具计算），"
         "Cargo1 / GA778 只负责扩增载体片段，不参与 cargo 替换。"

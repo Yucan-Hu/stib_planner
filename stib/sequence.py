@@ -58,7 +58,7 @@ PAM_LEN = 3
 #: 靶位点重复长度。出处: SOP §1
 TSD_LEN = 5
 
-#: BsaI 粘性末端（sgRNA oligo 用）。出处: SOP 表 1
+#: BsaI 黏性末端（sgRNA oligo 用）。出处: SOP 表 1
 BSAI_F_OVERHANG = "aaag"
 BSAI_R_OVERHANG = "agcc"
 
@@ -173,12 +173,12 @@ class SgRna:
 
     @property
     def oligo_f(self) -> str:
-        """下单用正向寡核苷酸（含 BsaI 粘性末端）。"""
+        """下单用正向寡核苷酸（含 BsaI 黏性末端）。"""
         return BSAI_F_OVERHANG + self.spacer
 
     @property
     def oligo_r(self) -> str:
-        """下单用反向寡核苷酸（含 BsaI 粘性末端）。"""
+        """下单用反向寡核苷酸（含 BsaI 黏性末端）。"""
         return BSAI_R_OVERHANG + revcomp(self.spacer)
 
     def as_dict(self) -> dict:
@@ -597,7 +597,7 @@ def selftest() -> list[tuple[str, bool, str]]:
     F = BSAI_F_OVERHANG + SG26
     R = BSAI_R_OVERHANG + revcomp(SG26)
     results.append((
-        "oligo 粘性末端",
+        "oligo 黏性末端",
         F.startswith("aaag") and R.startswith("agcc"),
         f"F={F[:8]}... R={R[:8]}...",
     ))

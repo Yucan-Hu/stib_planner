@@ -120,7 +120,7 @@ DeepSeek Harness 插件：**拟杆菌 STIB 基因编辑方案生成器**。
 **先读包自身的 `engines.dsh`，没有才回退到 `@deepseek-ai/dsh-*` 的
 `peerDependencies`**。本插件不声明 `engines.dsh`，走 peer 规则。
 
-当前声明（对应 DSH `0.2.2-rc.3`）：
+当前声明（全部实例实测通过：`0.2.2-rc.3` 与 `0.2.2-rc.5`）：
 
 ```json
 "peerDependencies": {
@@ -131,8 +131,9 @@ DeepSeek Harness 插件：**拟杆菌 STIB 基因编辑方案生成器**。
 }
 ```
 
-`^0.2.2-rc.3` 覆盖同一 minor（`0.2.x`）内的后续预发布与正式版，
-所以 `0.2.2` 正式版、`0.2.3-rc.1` 都仍可用。
+`^0.2.2-rc.3` 覆盖同一 minor（`0.2.x`）内的后续预发布与正式版。DSH 的判定调用
+`semver.satisfies(v, range, { includePrerelease: true })`（见 `dsh-app-boot/src/plugin-compatibility.ts`），
+所以 `0.2.2` 正式版、`0.2.3-rc.1` 都仍可用；但 `0.3.0` 起**不在范围内**，必须重新核对 API。
 
 **若被拒绝**（表现为 `plugin list` 出现 `is incompatible with dsh ...`
 且插件不工作）：

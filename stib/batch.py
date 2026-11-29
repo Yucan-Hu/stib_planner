@@ -68,7 +68,7 @@ def scan_genome(genome: GenomeIndex,
 
             cand = C(sgrna=sg, passed=True,
                      pam_tier=_pam_tier(sg.pam),
-                     placement="outside",      # 批量模式无目标基因，落点不适用
+                     placement="outside",      # 批量模式无目标基因，插入位点不适用
                      seq_features=compute_features(genome.seq, sg.insert_site))
             s = 0.0
             if cand.pam_tier == 1:

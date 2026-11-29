@@ -142,7 +142,7 @@ dsh plugin --profile clean add /abs/path/to/stib-planner/dsh-plugin
    Golden Gate + Gibson + 转化 + 测序。**先证明引物真的能用** ——
    这一步就能验证本次 P0-2/v0.0.4 的核心结论。
 2. **接合一次**：验证三片段组装产物能正常转座。
-3. **记录实际落点**：Sanger 读出插入位置，与 `insert_offset=63` 的预测比对，
+3. **记录实际插入位点**：Sanger 读出插入位置，与 `insert_offset=63` 的预测比对，
    修正窗口参数。
 
 **验收**：`VERIFICATION` 类文档里出现一条**湿实验**记录，而不是只有干实验。
@@ -257,7 +257,7 @@ F1 = 载体线性化引物（一对），F2 = cargo（带两侧同源臂）。
 | 声称脱靶引擎等价于 Cas-OFFinder | 它是种子剪枝（≤4 保证，>4 失效）。**除非真的接入外部穷举**（见 P3-2） |
 | 在 `>4` 错配时假装"已完整评估" | 必须显式警示，否则用户会误以为已覆盖 |
 | 把序列偏好（GCWGC / ±5 A/T）当硬性筛选 | 它们只参与排序，硬筛会错误排除可用位点 |
-| 替用户猜插入位点 | 位点必须由锚序列/坐标/预设位点确定。猜错会导致零转化子 |
+| 替用户猜插入位点 | 位点必须由锚序列/坐标/预设位点确定。猜错会导致零接合子 |
 | 输出未经唯一性检查的引物 | 见 v0.0.4：双结合位点会给出混合 PCR 产物，直到接合才暴露 |
 | 把「未实测」写成「已验证」 | 平台 / 湿实验 / 安装都要如实标注，宁可标"未验证" |
 | 实现通用「危险生物」黑名单 | 本工具场景是肠道拟杆菌；真正的边界是 RK11（非临床相关筛选标记）与 RK12（废弃物灭活） |
@@ -298,12 +298,13 @@ P1-1 决定 Mac 用户敢不敢用；湿实验放在最后不是因为不重要�
 
 | 版本 | 内容 | 验证命令 |
 |---|---|---|
+| v0.0.11 | **兼容性复核 + 术语统一**。① 在 DSH `0.2.2-rc.5` 上逐项核对：`dsh-tools` / `dsh-subprocess` 的 API 表面与 rc.3 **逐字相同**，无需改代码；把插件自带的 `devDependencies` 副本从 rc.3 对齐到 rc.5（此前宿主升级不会带动插件）。② 全仓术语清理：接合气氛→**接合条件**、转化子→**接合子**、涂板→**涂布**、粘性→**黏性**、集落→**菌落**、单克隆→**单菌落**、未收敛变量→**待确认事项**、落点→**插入位点**；并修掉 `conj.mating` 过期且自相矛盾的注记（声称「从未收敛」但 `conflicts` 为空）与 CLI 摘要对齐。术语规则见 `USER_GUIDE.md` §11 | `python -m stib.cli selftest`；`python scripts/verify_primer_specificity.py`；`node dsh-plugin/smoke-live.mjs` |
 | v0.0.1 | 首次预发布：9 个工具、自包含 Python 包、协议生成 | `python -m stib.cli selftest` |
 | v0.0.2 | 适配 DSH 0.2.2-rc.3；改为零配置自定位 | `node dsh-plugin/smoke-live.mjs` |
 | v0.0.3 | 修 `DSH_HOME` 不可见导致的 Python 探测失败；修相对路径；FASTA 的 BOM | `node dsh-plugin/smoke-live.mjs` |
 | v0.0.4 | 插入位点边界改用 Cargo1/GA778 端点；引物特异性硬约束（3' 端 15 nt 唯一） | `python scripts/verify_primer_specificity.py` |
 | v0.0.5 | 任意插入位点（两侧锚序列 / 坐标）+ LE–RE 校验 | `python scripts/verify_insertion_anchors.py` |
-| v0.0.9 | **重启后复验发现 2 处仍不一致**：① 插件里 plan 的 `out`/`html`/`jsonPath` 仍原样透传 → 文件落到 `<插件>/out/`，而返回给用户的是相对路径（用户按它找不到）；② CLI 摘要的「首选落点」仍写死「CDS 前1/3-2/3」，中性位点/坐标目标里那里没有 CDS。两者均已修，并新增 **VERSIONS.md**（实测环境 / 兼容性判定规则 / 升级核对清单） | `node dsh-plugin/smoke-cargo-path.mjs`；`python -m stib.cli plan --start/--end` |
-| v0.0.8 | **首次三类任务端到端自检**（中性位点 / 保留 CmR / 不保留 CmR），修掉自检暴露的 4 个问题：① 插件里 `cargoFasta`/`backbone`/`outDir` 相对路径未解析（与 `accession` 行为不一致，必然 FileNotFound）；② CLI 同源区处数硬编码「3 处」；③ 引物特异性表列宽 14 不够（`cargo600_test_F` 挤进模板列）；④ 中性位点/坐标目标的落点被标成「CDS 前 1/3–2/3」——那里根本没有 CDS | `python -m stib.cli cargo ...`；`node dsh-plugin/smoke-cargo-path.mjs` |
+| v0.0.9 | **重启后复验发现 2 处仍不一致**：① 插件里 plan 的 `out`/`html`/`jsonPath` 仍原样透传 → 文件落到 `<插件>/out/`，而返回给用户的是相对路径（用户按它找不到）；② CLI 摘要的「首选插入位点」仍写死「CDS 前1/3-2/3」，中性位点/坐标目标里那里没有 CDS。两者均已修，并新增 **VERSIONS.md**（实测环境 / 兼容性判定规则 / 升级核对清单） | `node dsh-plugin/smoke-cargo-path.mjs`；`python -m stib.cli plan --start/--end` |
+| v0.0.8 | **首次三类任务端到端自检**（中性位点 / 保留 CmR / 不保留 CmR），修掉自检暴露的 4 个问题：① 插件里 `cargoFasta`/`backbone`/`outDir` 相对路径未解析（与 `accession` 行为不一致，必然 FileNotFound）；② CLI 同源区处数硬编码「3 处」；③ 引物特异性表列宽 14 不够（`cargo600_test_F` 挤进模板列）；④ 中性位点/坐标目标的插入位点被标成「CDS 前 1/3–2/3」——那里根本没有 CDS | `python -m stib.cli cargo ...`；`node dsh-plugin/smoke-cargo-path.mjs` |
 | v0.0.7 | **原 P0-2**：`after_le` 整段替换改用**两片段**方案（载体线性化 + cargo，4 条引物）；AT 富集接点自动放宽并在报告里给出「留骨架间隔」的替代参数 | `python scripts/verify_insertion_anchors.py`（`[J]` 组） |
 | v0.0.6 | **原 P0-1**：默认位点改为 `after_selection`（保留 CmR），并删掉 `else` 分支里硬编码的「保留氯霉素筛选」文案 —— CmR 结论只由一处判定回答，不再自相矛盾 | `python scripts/verify_insertion_anchors.py`（`[H]` 组） |

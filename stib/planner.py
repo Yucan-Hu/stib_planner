@@ -6,7 +6,7 @@ STIB Planner — 规划层。
 
 设计原则:
   - **不预测效率**。只给可编辑性先验排序，并强制标注"需实验确认"。
-  - **不隐藏不确定**。所有未收敛变量以 WARNING 出现在 plan.warnings 中。
+  - **不隐藏不确定**。所有待确认事项以 WARNING 出现在 plan.warnings 中。
   - 所有条件值都从 knowledge.KnowledgeBase 取，带出处。
 """
 
@@ -316,14 +316,14 @@ AEROBIC_CAPABLE = (
 
 def recommend_atmosphere(species: str, community_editing: bool = False) -> dict:
     """
-    推荐接合气氛（v0.3，依据课题组反馈）。
+    推荐接合条件（v0.3，依据课题组反馈）。
 
     规则：
       - 论文中测试过的耐氧物种（bt/bf/bv/bu/bo/bs）→ **可直接好氧**
       - 客户菌株耐氧能力不好（未测试过的非模式种）→ **厌氧**
       - 菌群编辑（SynCom / 粪便菌群）→ **厌氧**
 
-    ⚠️ 这**不再是未收敛变量** —— 课题组已澄清：厌氧仅限不耐氧菌株与菌群编辑。
+    ⚠️ 这**不再是待确认事项** —— 课题组已澄清：厌氧仅限不耐氧菌株与菌群编辑。
     出处：SOP §4 阶段C Day2 第5条（好氧写法）+ 课题组澄清。
     """
     s = species.lower()
@@ -352,7 +352,7 @@ def recommend_atmosphere(species: str, community_editing: bool = False) -> dict:
 
 def _placement(insert_site: int, gene_start: int, gene_end: int) -> str:
     """
-    插入位点相对目标基因的落点分类（v0.4，依据课题组反馈）。
+    插入位点相对目标基因的插入位点分类（v0.4，依据课题组反馈）。
 
     两级制：
 
@@ -557,7 +557,7 @@ def _build_primers(genome: GenomeIndex, insert_site: int,
 def _build_steps(kb: KnowledgeBase, gene: str, species: str,
                  cm_conc: str, arm_label: str = "好氧",
                  arm_reason: str = "") -> list[Step]:
-    """构建阶段 A-F 流程（引用 SOP，不重写）。`arm_*` 为接合气氛推荐。"""
+    """构建阶段 A-F 流程（引用 SOP，不重写）。`arm_*` 为接合条件推荐。"""
 
     def ref(k: str) -> str:
         f = kb.get(k)
@@ -587,9 +587,9 @@ def _build_steps(kb: KnowledgeBase, gene: str, species: str,
              "血平板为 8% 脱纤维马血；筛选平板含正确抗生素", ref("media.blood_plate")),
         Step("C 单菌接合", "Day 0/1",
              "供体划线 LB + Amp 100；受体划线 BHIS + Genta（37 °C）",
-             "两者均长出单克隆", ref("reagent.amp")),
+             "两者均长出单菌落", ref("reagent.amp")),
         Step("C 单菌接合", "Day 1",
-             "各挑单克隆接种：供体 5 mL LB+Amp（37 °C 220 rpm）；受体 5 mL BHIS+Genta（37 °C 厌氧静置）过夜",
+             "各挑单菌落接种：供体 5 mL LB+Amp（37 °C 220 rpm）；受体 5 mL BHIS+Genta（37 °C 厌氧静置）过夜",
              "过夜培养浑浊", ref("SOP_MAIN")),
         Step("C 单菌接合", "Day 2 (09:00)",
              "供体 1:100 转接新鲜 LB+Amp，培养 2.5-3 h 至 OD600 ≈ 0.4（装液量 ≤ 容器 1/5）",
@@ -604,13 +604,13 @@ def _build_steps(kb: KnowledgeBase, gene: str, species: str,
              "供体:受体 1:1 各 1 mL 混匀 → 4000 g 20 min → 弃上清 → 约 100 µL BHIS 重悬 → 滴至无抗 BHIB 血平板中心",
              "形成硬币大小液滴", ref("conj.ratio")),
         Step("C 单菌接合", "Day 2 → Day 3",
-             f"37 °C 静置 20-24 h 接合。【气氛：{arm_label}】{arm_reason}",
-             f"形成菌苔（气氛：{arm_label}）", ref("conj.mating")),
+             f"37 °C 静置 20-24 h 接合。【接合条件：{arm_label}】{arm_reason}",
+             f"形成菌苔（接合条件：{arm_label}）", ref("conj.mating")),
         Step("C 单菌接合", "Day 3 下午",
-             "棉签刮取菌苔 → 1 mL BHI 重悬 → 梯度稀释 → 原液与 10⁻² 各 100 µL 涂筛选平板",
+             "棉签刮取菌苔 → 1 mL BHI 重悬 → 梯度稀释 → 原液与 10⁻² 各 100 µL 涂布筛选平板",
              "37 °C 厌氧 2-3 天后出现抗性菌落", ref("conj.plating")),
         Step("D 鉴定", "Day 5-6",
-             "挑单克隆接种 1 mL BHI + Genta + Cm，厌氧过夜；菌液 10 µL + 40 µL 无菌水，取 1 µL 作 PCR 模板",
+             "挑单菌落接种 1 mL BHI + Genta + Cm，厌氧过夜；菌液 10 µL + 40 µL 无菌水，取 1 µL 作 PCR 模板",
              "菌液浑浊", ref("SOP_MAIN")),
         Step("D 鉴定", "1-2 天",
              "菌落 PCR：LE junction / RE junction / cargo / 骨架共整合（骨架应为阴性）",
@@ -630,11 +630,11 @@ def _build_decisions() -> list[DecisionPoint]:
 
     return [
         DecisionPoint(
-            after="Day 3 涂板后 2-3 天（bv 等慢生长种延至 7 天）",
+            after="Day 3 涂布后 2-3 天（bv 等慢生长种延至 7 天）",
             observe="筛选平板上无菌落",
-            if_ok="进入挑克隆鉴定",
+            if_ok="进入挑菌落鉴定",
             if_not="**先排除操作原因，再怀疑生物学原因**",
-            hypothesis="候选假设：(H1) 血平板漏加 DAP（若用 ΔdapA 供体）；(H2) 抗生素失效或浓度过高；(H3) 接合气氛不合适；(H4) sgRNA/PAM 选择不当",
+            hypothesis="候选假设：(H1) 血平板漏加 DAP（若用 ΔdapA 供体）；(H2) 抗生素失效或浓度过高；(H3) 接合条件不合适；(H4) sgRNA/PAM 选择不当",
             discriminator="H1 最高优先且**零成本可查**：核对血平板配方记录是否含 DAP 0.06 g/L。记录库 2024-03 曾因此整批零产物。若无 DAP 问题，再做 NC 对照判断 H2。",
         ),
         DecisionPoint(
@@ -682,7 +682,7 @@ def make_plan(genome: GenomeIndex, gene: str, start: int, end: int,
               max_mismatch: int = 4,
               community_editing: bool = False,
               kb: KnowledgeBase | None = None,
-              #: 区间来源：gene / motif / coordinates。落点文案要据此区分。
+              #: 区间来源：gene / motif / coordinates。插入位点文案要据此区分。
               region_method: str = "gene") -> Plan:
     """
     生成完整编辑方案。
@@ -691,11 +691,11 @@ def make_plan(genome: GenomeIndex, gene: str, start: int, end: int,
       genome             GenomeIndex
       gene               基因名（仅用于标注）
       start/end          目标基因在基因组上的 0-based 半开区间
-      species            物种名（影响氯霉素浓度与接合气氛推荐）
+      species            物种名（影响氯霉素浓度与接合条件推荐）
       top_n              返回的 sgRNA 候选数
       max_mismatch       脱靶枚举的错配上限。**≤4 时保证不漏检**；
                          >4 会显式警示可能少报。
-      community_editing  是否为菌群编辑（决定接合气氛：菌群编辑用厌氧）
+      community_editing  是否为菌群编辑（决定接合条件：菌群编辑用厌氧）
     """
     kb = kb or KnowledgeBase()
 
@@ -705,7 +705,7 @@ def make_plan(genome: GenomeIndex, gene: str, start: int, end: int,
     else:
         cm_conc = "12.5 µg/mL"
 
-    # 接合气氛推荐（v0.3：按耐氧能力，不再是未收敛变量）
+    # 接合条件推荐（v0.3：按耐氧能力，不再是待确认事项）
     atm = recommend_atmosphere(species, community_editing)
 
     # 1) 扫描候选
@@ -745,14 +745,14 @@ def make_plan(genome: GenomeIndex, gene: str, start: int, end: int,
         {
             "name": f"shgRNA-{i+1}F",
             "seq": s.oligo_f,
-            "note": f"{BSAI_F_OVERHANG}(BsaI 粘性末端) + spacer；PAGE 纯化，母液 100 µM，工作液 10 µM",
+            "note": f"{BSAI_F_OVERHANG}(BsaI 黏性末端) + spacer；PAGE 纯化，母液 100 µM，工作液 10 µM",
         }
         for i, s in enumerate(ranked)
     ] + [
         {
             "name": f"shgRNA-{i+1}R",
             "seq": s.oligo_r,
-            "note": f"{BSAI_R_OVERHANG}(BsaI 粘性末端) + spacer 反向互补",
+            "note": f"{BSAI_R_OVERHANG}(BsaI 黏性末端) + spacer 反向互补",
         }
         for i, s in enumerate(ranked)
     ]
@@ -766,7 +766,7 @@ def make_plan(genome: GenomeIndex, gene: str, start: int, end: int,
                          arm_label=atm["label"], arm_reason=atm["reason"])
     decisions = _build_decisions()
 
-    # 6) 警示（未收敛变量 + 高等级风险 + 脱靶边界）
+    # 6) 警示（待确认事项 + 高等级风险 + 脱靶边界）
     warnings: list[Warning] = []
     for c in kb.conflicts:
         warnings.append(Warning(
@@ -804,7 +804,7 @@ def make_plan(genome: GenomeIndex, gene: str, start: int, end: int,
         "gene": gene,
         "species": species,
         #: 区间是怎么来的：gene / motif / coordinates。
-        #: ⚠️ 落点分类的文案要据此区分 —— 目标是**基因间区/中性位点**时，
+        #: ⚠️ 插入位点分类的文案要据此区分 —— 目标是**基因间区/中性位点**时，
         #:    再说「CDS 前 1/3–2/3」会误导（那里根本没有 CDS）。
         "region_method": region_method,
         "span": [start, end],

@@ -16,7 +16,7 @@ from .seqfeatures import INSERT_OFFSET_DEFAULT
 
 SEV_ICON = {"high": "🔴", "medium": "🟠", "low": "🟡"}
 KIND_LABEL = {
-    "open_question": "未收敛变量",
+    "open_question": "待确认事项",
     "contradiction": "材料矛盾",
     "risk": "风险",
     "limitation": "能力边界",
@@ -65,7 +65,7 @@ def render_markdown(plan: Plan, title: str | None = None) -> str:
     atm = t.get("atmosphere") or {}
     if atm:
         conf = {"high": "✅", "medium": "🟠", "low": "🟡"}.get(atm.get("confidence", ""), "")
-        L.append(f"| **接合气氛** | **{atm.get('label', '')}** {conf} — {atm.get('reason', '')} |")
+        L.append(f"| **接合条件** | **{atm.get('label', '')}** {conf} — {atm.get('reason', '')} |")
     L.append(f"| 构建 | {t.get('construct', 'psh43 系列')} |")
     L.append(f"| 候选 扫描/通过/淘汰 | {t['n_candidates_scanned']} / "
              f"{t['n_passed']} / {t['n_rejected']} |")
@@ -87,7 +87,7 @@ def render_markdown(plan: Plan, title: str | None = None) -> str:
     L.append("")
     L.append("### 2.1 通过筛选的候选")
     L.append("")
-    L.append("| # | spacer (5'→3') | PAM | 优选 | 落点 | GC | 序列偏好 | 风险分 | 非自身近同源 |")
+    L.append("| # | spacer (5'→3') | PAM | 优选 | 插入位点 | GC | 序列偏好 | 风险分 | 非自身近同源 |")
     L.append("|---|---|---|---|---|---|---|---|---|")
     for i, c in enumerate(plan.candidates, 1):
         s = c.sgrna
@@ -122,11 +122,11 @@ def render_markdown(plan: Plan, title: str | None = None) -> str:
                  f"{s.gc:.0%} | {seq_s} | {risk_s} | {other_s} |")
     L.append("")
     if plan.target.get("region_method", "gene") == "gene":
-        L.append("★ = 推荐首选。**落点两级制**：「★严格区」= 插入位点落在 CDS "
+        L.append("★ = 推荐首选。**插入位点两级制**：「★严格区」= 插入位点落在 CDS "
                  "**前 1/3 – 2/3**（论文做法，优先满足）；严格区不满足时回落到"
                  "「中段80%」（**排除 CDS 前 5% 与后 5%**）的普通约束。")
     else:
-        L.append("★ = 推荐首选。**落点两级制**（本次目标是**非基因区间** —— "
+        L.append("★ = 推荐首选。**插入位点两级制**（本次目标是**非基因区间** —— "
                  "中性位点 / 基因间区，没有 CDS 可言）：「★区间中央」= 插入位点"
                  "落在该区间**前 1/3 – 2/3**；不满足时回落到「区间中段80%」"
                  "（排除区间前后各 5%）。")

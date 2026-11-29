@@ -154,7 +154,7 @@ def scores_svg(candidates: list[Any], width: int = 900, pad: int = 60) -> str:
         f'<text x="{pad}" y="26" fill="{C["ink"]}" font-size="14" font-weight="600">'
         f'候选综合排序分（相对值，不代表效率）</text>',
         f'<text x="{pad}" y="44" fill="{C["muted"]}">'
-        f'构成：落点位置 + PAM 优选 + GC + ShCAST 序列偏好 − 脱靶风险</text>',
+        f'构成：插入位点位置 + PAM 优选 + GC + ShCAST 序列偏好 − 脱靶风险</text>',
     ]
 
     mx = max((c.score for c in candidates), default=1.0) or 1.0
@@ -228,7 +228,7 @@ def render_html(plan: Any, batch: list[Any] | None = None) -> str:
         ("推荐 spacer", f"<code>{_esc(t['selected_spacer'])}</code>"),
         ("PAM", f"<code>{_esc(t['selected_pam'])}</code> @ {t['selected_pam_start']:,}"),
         ("预测插入位点", f"<b>{t['predicted_insert_site']:,}</b>"),
-        ("接合气氛", _esc(atm.get("label", ""))),
+        ("接合条件", _esc(atm.get("label", ""))),
         ("构建", _esc(t.get("construct", "psh43 系列"))),
         ("氯霉素", _esc(t["cm_conc"])),
         ("候选 扫描/通过/淘汰",
@@ -253,7 +253,7 @@ def render_html(plan: Any, batch: list[Any] | None = None) -> str:
     # 候选表
     parts.append("<h2>③ 候选明细</h2>")
     parts.append("<div class='card'><table>")
-    parts.append("<tr><th>#</th><th>spacer</th><th>PAM</th><th>优选</th><th>落点</th>"
+    parts.append("<tr><th>#</th><th>spacer</th><th>PAM</th><th>优选</th><th>插入位点</th>"
                  "<th>GC</th><th>序列偏好</th><th>风险分</th><th>非自身近同源</th></tr>")
     for i, c in enumerate(plan.candidates, 1):
         sf = c.seq_features.as_dict() if c.seq_features else {}

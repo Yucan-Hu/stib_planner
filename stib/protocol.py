@@ -117,7 +117,7 @@ def render_protocol(plan: Any, kb: Any, *, species: str | None = None) -> str:
     L.append("|---|---|---|---|\n")
     checks = [
         ("血平板是否含 **DAP 60 µg/mL**",
-         "ΔdapA 供体漏加 DAP → 转化子为 **0 CFU**（记录库实测）",
+         "ΔdapA 供体漏加 DAP → 接合子为 **0 CFU**（记录库实测）",
          "RK4 / 记录库 2024-03"),
         ("血平板**无菌、脱纤维**",
          "血平板污染会毁掉整批接合",
@@ -125,7 +125,7 @@ def render_protocol(plan: Any, kb: Any, *, species: str | None = None) -> str:
         (f"受体菌株氯霉素浓度 = **{cm}**",
          "bt/bo 用 25；其他用 12.5（用错则筛选失效）",
          "reagent.cm_bt_bo / cm_other"),
-        (f"接合气氛 = **{atm.get('label', '?')}**",
+        (f"接合条件 = **{atm.get('label', '?')}**",
          atm.get("reason", ""),
          "o2.aerobic_capable / anaerobic_required"),
         ("感受态是 **S17-1λpir**（含 pir）",
@@ -156,7 +156,7 @@ def render_protocol(plan: Any, kb: Any, *, species: str | None = None) -> str:
         for o in plan.oligos:
             L.append(f"| {o['name']} | `{o['seq']}` | {len(o['seq'])} | {o['note']} \n")
         L.append("")
-        L.append("> 粘性末端：`aaag`（F）/ `agcc`（R）—— 与 BsaI Golden Gate 兼容。\n")
+        L.append("> 黏性末端：`aaag`（F）/ `agcc`（R）—— 与 BsaI Golden Gate 兼容。\n")
         L.append("> **订购规格**：普通脱盐即可（无需磷酸化修饰 —— 步骤 B.1-1 会酶法磷酸化）。\n")
     else:
         L.append("（本方案未生成寡核苷酸）\n")
@@ -219,10 +219,10 @@ def render_protocol(plan: Any, kb: Any, *, species: str | None = None) -> str:
     L.append("> **连接温度注意**：用 **Hi-T4**（耐热）时连接步骤 25 °C；"
              "用**普通 T4 连接酶**时改为 **16 °C**。时间紧张可 37 °C 恒温 1–1.5 h。\n")
 
-    L.append("\n### B.1-4 转化与涂板\n")
+    L.append("\n### B.1-4 转化与涂布\n")
     L.append("1. 取 **5–10 µL** Golden Gate 反应液，转入 **S17-1λpir** 感受态"
              "（热激法见 §4.5）\n")
-    L.append("2. 100 µL 菌液涂 **LB + Amp 100 µg/mL**；其余离心浓缩后涂板\n")
+    L.append("2. 100 µL 菌液涂布 **LB + Amp 100 µg/mL**；其余离心浓缩后涂布\n")
     L.append("3. **37 °C 过夜**\n")
 
     L.append("\n### B.1-5 验证\n")
@@ -283,7 +283,7 @@ def render_protocol(plan: Any, kb: Any, *, species: str | None = None) -> str:
             L.append(f"{i}. {step}\n")
         L.append(f"\n（出处：{_prov(kb, 'transform.heat_shock')}）\n")
     L.append("\n> **B.1（Golden Gate）产物同样用此法**：取 **5–10 µL** 反应液即可。\n")
-    L.append("> 涂板用 **LB + Amp 100 µg/mL**；长片段大质粒可 30 °C 培养 24 h。\n")
+    L.append("> 涂布用 **LB + Amp 100 µg/mL**；长片段大质粒可 30 °C 培养 24 h。\n")
 
     # =====================================================================
     L.append("\n---\n## 4. 阶段 C：接合转移（第 3–4 天）\n")
@@ -297,14 +297,14 @@ def render_protocol(plan: Any, kb: Any, *, species: str | None = None) -> str:
          f"{_fact(kb, 'conj.ratio') or ''}（出处：{_prov(kb, 'conj.ratio')}）"),
         ("C-4", "离心浓缩",
          f"{_fact(kb, 'conj.spin') or ''}（出处：{_prov(kb, 'conj.spin')}）"),
-        ("C-5", "滴板",
+        ("C-5", "滴加",
          f"{_fact(kb, 'conj.spot') or ''}（出处：{_prov(kb, 'conj.spot')}）"),
         ("C-6", "接合",
-         f"{_fact(kb, 'conj.mating') or ''}　**本方案气氛：{atm.get('label', '?')}**"
+         f"{_fact(kb, 'conj.mating') or ''}　**本方案接合条件：{atm.get('label', '?')}**"
          f"（出处：{_prov(kb, 'conj.mating')}）"),
         ("C-7", "回收",
          f"{_fact(kb, 'conj.recovery') or ''}（出处：{_prov(kb, 'conj.recovery')}）"),
-        ("C-8", "涂板筛选",
+        ("C-8", "涂布筛选",
          f"{_fact(kb, 'conj.plating') or ''}　**Cm 浓度：{cm}**"
          f"（出处：{_prov(kb, 'conj.plating')}）"),
     ]
@@ -313,15 +313,15 @@ def render_protocol(plan: Any, kb: Any, *, species: str | None = None) -> str:
         L.append(f"{body}\n")
     cd = _fact(kb, "conj.colony_days")
     if isinstance(cd, dict):
-        L.append("\n**集落出现时间**："
+        L.append("\n**菌落出现时间**："
                  + "；".join(f"{k} → {v}" for k, v in cd.items()) + "\n")
         L.append(f"（出处：{_prov(kb, 'conj.colony_days')}）\n")
 
     # =====================================================================
     L.append("\n---\n## 5. 阶段 D：接合子鉴定（第 5–7 天）\n")
     verify = [
-        ("D-1", "挑克隆",
-         "挑单克隆接种 BHIS（含 Cm 与 Genta 200 µg/mL），37 °C 厌氧过夜"),
+        ("D-1", "挑菌落",
+         "挑单菌落接种 BHIS（含 Cm 与 Genta 200 µg/mL），37 °C 厌氧过夜"),
         ("D-2", "菌落 PCR",
          "用 §1.3 的验证引物扩增 **junction**：左 junction 与右 junction 各一对"),
         ("D-3", "Sanger 测序",
@@ -347,13 +347,13 @@ def render_protocol(plan: Any, kb: Any, *, species: str | None = None) -> str:
     L.append("|---|---|---|---|\n")
     L.append("| 第 0 天 | 下单寡核苷酸/引物；准备培养基与平板 | 引物到货 | — \n")
     L.append("| 第 1 天 | §1 复核位点与脱靶；§2 B.1-1～B.1-3 Golden Gate | 组装产物 | B.1-1 与 B.1-2 同步 \n")
-    L.append("| 第 2 天 | B.1-4～B.1-5 转化、涂板、菌落 PCR 验证 | 含正确 sgRNA 的质粒 | — \n")
+    L.append("| 第 2 天 | B.1-4～B.1-5 转化、涂布、菌落 PCR 验证 | 含正确 sgRNA 的质粒 | — \n")
     L.append("| 第 2–3 天 | §3 B.2 Gibson（仅插入 cargo 时需要） | 终载体 | PCR 可并行 \n")
     L.append("| 第 3 天 | §4 C-1～C-2 供体与受体培养 | 对数期菌液 | 可同步 \n")
-    L.append("| 第 4 天 | §4 C-3～C-8 接合、涂板 | 接合平板 | — \n")
-    L.append(f"| 第 5–7 天 | §5 挑克隆、PCR、测序、骨架 PCR | 验证过的编辑株 | — \n")
+    L.append("| 第 4 天 | §4 C-3～C-8 接合、涂布 | 接合平板 | — \n")
+    L.append(f"| 第 5–7 天 | §5 挑菌落、PCR、测序、骨架 PCR | 验证过的编辑株 | — \n")
     L.append("")
-    L.append(f"> 集落出现：{_fact(kb, 'conj.colony_days') or ''}\n")
+    L.append(f"> 菌落出现：{_fact(kb, 'conj.colony_days') or ''}\n")
 
     # =====================================================================
     L.append("\n---\n## 7. 试剂与耗材清单\n")

@@ -288,12 +288,12 @@ class KnowledgeBase:
             "冰浴 2 min",
             "加 900 µL 室温 SOC（或 LB）",
             "37 °C、250 rpm 振荡 60 min",
-            "100 µL 涂板；长片段大质粒可 30 °C 培养 24 h",
+            "100 µL 涂布；长片段大质粒可 30 °C 培养 24 h",
         ], "SOP_MAIN", "§B.2 步骤5（NEB 热激法）",
             note="第 8 步涂布 LB + Amp 100 µg/mL。Golden Gate 产物同样用此法（取 5–10 µL）。")
 
         self._add("verify.colony_pcr",
-                  "挑克隆接种 3 mL LB + Amp 过夜 → 菌落 PCR + 测序，"
+                  "挑菌落接种 3 mL LB + Amp 过夜 → 菌落 PCR + 测序，"
                   "确认 LE / cargo / RE 各 junction 正确；"
                   "换 sgRNA 时扩增 sgRNA 表达盒测序确认 spacer",
                   "SOP_MAIN", "§B.1 步骤6、§B.2 步骤6")
@@ -326,10 +326,11 @@ class KnowledgeBase:
                   "SOP_MAIN", "§4 阶段C Day2 第5条")
         self._add("conj.mating", "37 °C 静置 20-24 h，好氧（受体以菌苔形式短期耐氧）",
                   "SOP_MAIN", "§4 阶段C Day2 第5条",
-                  note="⚠️ 记录库显示该条件从未收敛，见 open_questions")
+                  note="SOP 此处写死「好氧」，只适用于耐氧菌株的单菌接合；"
+                       "不耐氧菌株与菌群编辑须改用厌氧，见 o2.aerobic_capable / o2.anaerobic_required")
         self._add("conj.recovery", "棉签刮取菌苔 → 1 mL BHI 重悬 → 梯度稀释",
                   "SOP_MAIN", "§4 阶段C Day3 第6条")
-        self._add("conj.plating", "原液与 10⁻² 各 100 µL 涂 BHIS + Genta 200 + Cm 25；37 °C 厌氧 2-3 天",
+        self._add("conj.plating", "原液与 10⁻² 各 100 µL 涂布于 BHIS + Genta 200 + Cm 25；37 °C 厌氧 2-3 天",
                   "SOP_MAIN", "§4 阶段C Day3 第7条")
         self._add("conj.colony_days", {"BHIS/M9S-glucose": "2-3 天", "M9S-inulin": "3-4 天", "B. vulgatus": "可延至 7 天"},
                   "SOP_MAIN", "§4 阶段C Day3 第7条",
@@ -382,13 +383,13 @@ class KnowledgeBase:
                  action="排除 helix 段（前 17 nt）存在近同源位点的 spacer；重要克隆以 WGS 复核",
                  source="SOP_MAIN", locator="§4 阶段A 第5条 / §8 第3条"),
             dict(id="RK3", level="high", title="插入方向与位置固定性",
-                 detail="ShCAST 单向插入，落点集中在 PAM 下游 56–66 bp。"
+                 detail="ShCAST 单向插入，插入位点集中在 PAM 下游 56–66 bp。"
                         "**该区间是观察分布，不是验收标准** —— Figure 2（纯培养）60–66 bp、"
                         "Figure 4（菌群）56–63 bp。区间内偏移不构成风险。",
                  detect="设计阶段即确认窗口位置与方向（启动子捕获、框内插入等方向敏感应用尤其关键）",
                  action="窗口若落在必需基因编码区或上游调控元件，必须换位点",
                  source="SOP_MAIN", locator="§4 阶段A 第4条 / §8 第4条"),
-            dict(id="RK4", level="high", title="ΔdapA 缺陷型供体的血平板漏加 DAP → 转化子为零",
+            dict(id="RK4", level="high", title="ΔdapA 缺陷型供体的血平板漏加 DAP → 接合子为零",
                  detail="记录库 2024-03 实测：S17-ΔdapA 与 WM3064 在 3 生物学 × 3 技术重复下**全部为 0 CFU**，事后发现血平板未加 DAP。",
                  detect="接合前核对血平板配方含 DAP 0.06 g/L",
                  action="漏加则整批作废重做；建议在平板标签上写明 +DAP",
@@ -415,7 +416,7 @@ class KnowledgeBase:
                  action="NC 生长即实验作废；按目标物种调整 Cm（bt/bo 25，其他 12.5）",
                  source="NOTEBOOK", locator="20250819 / 20241124"),
             dict(id="RK9", level="medium", title="慢生长物种假阴性",
-                 detail="记录库 2024-01 记录 bv 集落延迟至 **7 天** 才出现（常规读数 2-3 天），当时 bv 菌况不佳。",
+                 detail="记录库 2024-01 记录 bv 菌落延迟至 **7 天** 才出现（常规读数 2-3 天），当时 bv 菌株状态不佳。",
                  detect="对 B. vulgatus 等慢生长种，读数延长至 7 天",
                  action="勿在 2-3 天未见克隆时判定为阴性",
                  source="NOTEBOOK", locator="20240111-CAST-bobs重新菌落-高通量-PCR鉴定"),
@@ -449,7 +450,7 @@ class KnowledgeBase:
                       note=r.get("note", ""),
                       evidence="lab_notebook" if r["source"] == "NOTEBOOK" else "full_text")
 
-    # 冲突与未收敛变量
+    # 冲突与待确认事项
     def _build_conflicts(self) -> None:
         """
         冲突台账（v0.6 依据课题组反馈最终收敛）。
@@ -474,7 +475,7 @@ class KnowledgeBase:
 
     def _build_loci_inputs(self) -> None:
         """位点设计输入（v0.3 新增，依据课题组反馈）。"""
-        # 耐氧能力：决定接合气氛
+        # 耐氧能力：决定接合条件
         self._add("o2.aerobic_capable", {
             "species": ["B. thetaiotaomicron", "B. fragilis", "B. vulgatus",
                         "B. uniformis", "B. ovatus", "B. salyersiae"],
@@ -563,7 +564,7 @@ def validate(kb: KnowledgeBase) -> list[str]:
         if c.severity not in ("high", "medium", "low"):
             problems.append(f"[severity 非法] {c.key} severity={c.severity!r}")
         if c.kind == "open_question" and not c.discriminator:
-            problems.append(f"[缺判别实验] 未收敛变量 {c.key} 必须给出 discriminator")
+            problems.append(f"[缺判别实验] 待确认事项 {c.key} 必须给出 discriminator")
 
     return problems
 

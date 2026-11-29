@@ -118,7 +118,7 @@ default 导出存在: false                  ← 符合官方 AGENTS.md 的 bund
 没有才回退到 `@deepseek-ai/dsh-*` 的 `peerDependencies`。本包不声明
 `engines.dsh`，走 peer 规则。不匹配时插件行被拒绝，表现为「装了但没反应」。
 
-当前声明（对应 DSH `0.2.2-rc.3`）：
+当前声明（下界 `0.2.2-rc.3`；已在 `0.2.2-rc.3` 与 `0.2.2-rc.5` 上**实测通过**）：
 
 ```json
 "@deepseek-ai/cordis": "~4.1.0",
@@ -126,6 +126,9 @@ default 导出存在: false                  ← 符合官方 AGENTS.md 的 bund
 "@deepseek-ai/dsh-subprocess": "^0.2.2-rc.3",
 "@deepseek-ai/schemastery": "~3.19.0"
 ```
+
+> 判定用 `semver.satisfies(..., { includePrerelease: true })`，所以 `0.2.3-rc.1` 也算满足；
+> `0.3.0` 起**不在范围内**。复核记录见 `../VERSIONS.md` §4.1。
 
 
 ### v0.0.3 的两个运行期修复（实机暴露）

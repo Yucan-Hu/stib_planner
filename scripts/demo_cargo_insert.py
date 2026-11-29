@@ -157,8 +157,8 @@ def main() -> int:
                      replace_slot=not args.keep_slot)
 
     print()
-    print("=== 落点校验（转座子臂边界）===")
-    print(f"  cargo 落点: {SLOT_START:,}–{SLOT_START+len(cargo):,}")
+    print("=== 插入位点校验（转座子臂边界）===")
+    print(f"  cargo 插入位点: {SLOT_START:,}–{SLOT_START+len(cargo):,}")
     print(f"  LE 结束  : 8,590   RE 开始: {9784 + len(cargo) - (SLOT_END-SLOT_START):,}")
     in_slot = SLOT_START >= 8474 and (SLOT_START + len(cargo)) <= (SLOT_END + len(cargo))
     print(f"  紧邻 LE 3' 端且位于 RE 之前: {'是 ✓' if in_slot else '否 ✗'}")
