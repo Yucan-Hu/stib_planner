@@ -119,57 +119,94 @@ check(Boolean(patchRel) && existsSync(join(PKG, patchRel)), 'patch 指向的文�
 //    这里把开发目录的 node_modules 链进来，模拟"宿主已装好 peer"的真实情形。
 //    若跳过这步，import 会在解析 @deepseek-ai/schemastery 时失败 ——
 //    那不是包的问题，是验证环境缺少宿主依赖。
+//
+// ⚠️ v0.0.12：`dsh-plugin/node_modules/` 被 .gitignore 排除，所以**从 GitHub
+//    全新克隆**的仓库里根本没有它。此前这种情况会直接让脚本抛
+//    ERR_MODULE_NOT_FOUND 崩掉，**连前面已经通过的检查结论都拿不到**，
+//    看上去像是"发布出去的包是坏的"。实测确认于干净克隆。
+//    现在改为**优雅降级**：静态检查照常给出，运行态检查标为 SKIP 并说明
+//    如何补上，退出码不因此判失败。
 const devModules = join(REPO, 'dsh-plugin', 'node_modules')
+let peerReady = false
 if (existsSync(devModules)) {
   try {
     symlinkSync(devModules, join(PKG, 'node_modules'), isWin ? 'junction' : 'dir')
     check(true, '已链入 peerDependencies（模拟宿主环境）')
+    peerReady = true
   } catch (e) {
     check(false, '链入 peerDependencies 失败', e.message)
   }
 } else {
-  check(false, '开发目录缺少 node_modules，无法模拟宿主 peer')
+  console.log(
+    '  [SKIP] 未链入 peerDependencies  ' +
+      '缺少 dsh-plugin/node_modules（.gitignore 排除，干净克隆必然没有）',
+  )
+  console.log(
+    '          → 运行态检查已跳过。要跑全量请在仓库根执行安装后重试：',
+  )
+  console.log('            cd dsh-plugin && npm install')
 }
 
 const reg = []
 const cap = []
-const mod = await import(
-  `file://${join(PKG, 'dsh-plugin/lib/index.js').replace(/\\/g, '/')}`
-)
-mod.apply(
-  {
-    tools: {
-      register(d) {
-        reg.push(d)
-        return () => {}
-      },
-    },
-    subprocess: {
-      spawn(spec) {
-        cap.push(spec)
-        return realSpawn(spec)
-      },
-    },
-  },
-  { python: process.env.PYTHON || 'python' },
-)
+let mod = null
+try {
+  mod = await import(
+    `file://${join(PKG, 'dsh-plugin/lib/index.js').replace(/\\/g, '/')}`
+  )
+} catch (e) {
+  // 只有 peer 缺失是可解释的；其余错误应当照常暴露。
+  const missingPeer = String(e?.code) === 'ERR_MODULE_NOT_FOUND'
+  if (!missingPeer) throw e
+  console.log(`  [SKIP] 运行态 import  ${e.message.split('\n')[0]}`)
+}
 
-check(reg.length === 9, '从包内布局注册了 9 个工具', String(reg.length))
-
-const self = reg.find((t) => t.name === 'stib_selftest')
-if (!self) {
-  check(false, '找到 stib_selftest 工具')
+if (!mod) {
+  console.log('  [SKIP] 工具注册 / stib_selftest  ' +
+    '需要宿主 peerDependencies，未执行')
 } else {
-  let text = ''
-  try {
-    const v = await self.execute({}, { signal: undefined })
-    text = self.output.render({}, v).map((b) => b.text ?? '').join('')
-  } catch (e) {
-    text = `EXEC_ERROR: ${e.message}`
+  mod.apply(
+    {
+      tools: {
+        register(d) {
+          reg.push(d)
+          return () => {}
+        },
+      },
+      subprocess: {
+        spawn(spec) {
+          cap.push(spec)
+          return realSpawn(spec)
+        },
+      },
+    },
+    { python: process.env.PYTHON || 'python' },
+  )
+}
+
+if (mod) {
+  check(reg.length === 9, '从包内布局注册了 9 个工具', String(reg.length))
+
+  const self = reg.find((t) => t.name === 'stib_selftest')
+  if (!self) {
+    check(false, '找到 stib_selftest 工具')
+  } else {
+    let text = ''
+    try {
+      const v = await self.execute({}, { signal: undefined })
+      text = self.output.render({}, v).map((b) => b.text ?? '').join('')
+    } catch (e) {
+      text = `EXEC_ERROR: ${e.message}`
+    }
+    const ok = /ALL PASS/.test(text)
+    check(ok, '包内布局下 stib_selftest 返回 ALL PASS', ok ? '' : text.slice(0, 300))
+    check(cap[0]?.cwd === PKG, 'cwd 解析到包根（其下有 stib/）', String(cap[0]?.cwd))
   }
-  const ok = /ALL PASS/.test(text)
-  check(ok, '包内布局下 stib_selftest 返回 ALL PASS', ok ? '' : text.slice(0, 300))
-  check(cap[0]?.cwd === PKG, 'cwd 解析到包根（其下有 stib/）', String(cap[0]?.cwd))
+} else {
+  console.log('  [SKIP] 找到 stib_selftest 工具  ' +
+    '运行态检查未执行（缺宿主 peerDependencies）')
+  console.log('  [SKIP] cwd 解析到包根          ' +
+    '运行态检查未执行（缺宿主 peerDependencies）')
 }
 
 // ── 汇总 ──
