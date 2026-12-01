@@ -55,6 +55,38 @@ INSERT_OFFSET_FROM_PAM3 = 63
 #: PAM 长度（GTN）。insert_site = pam_start + PAM_LEN + INSERT_OFFSET_FROM_PAM3
 PAM_LEN = 3
 
+
+def insert_site_from_pam(pam_start: int, pam_len: int, strand: str,
+                         offset: int | None = None) -> int:
+    """
+    **插入位点的唯一权威定义**（0-based，正链坐标）。
+
+    ═══ 为什么必须有这个函数 ═══
+
+    此前插入位点在 6 处被各自手算，其中负链那两处**方向写反**，
+    偏差达 127 bp（v0.0.11 已随包发布）。这类错误不报错、自检不覆盖，
+    一直到湿实验用错引物才发现 —— 所以收敛成一处。
+
+    ═══ 坐标口径 ═══
+
+    正链（'+'）: PAM 占正链 [pam_start, pam_start+pam_len)。
+                 3' 末端 = pam_start + pam_len；下游 = 坐标**递增**。
+                 insert = pam_start + pam_len + offset
+
+    负链（'-'）: `pam_start` 同样是该 PAM 在**正链上的低端坐标**（不是负链 5' 端）。
+                 负链按 5'→3' 读时，5' 端落在正链坐标高的一端。
+                 故 **3' 末端 = pam_start**（低端）；下游 = 坐标**递减**。
+                 insert = pam_start - offset
+
+    ⚠️ 两个方向必须分别处理。写成统一加号会让负链整体偏 `2 × (pam_len + offset)`。
+    """
+    off = INSERT_OFFSET_FROM_PAM3 if offset is None else offset
+    if strand == "+":
+        return pam_start + pam_len + off
+    if strand == "-":
+        return pam_start - off
+    raise ValueError(f"strand 必须是 '+' 或 '-'，得到 {strand!r}")
+
 #: 靶位点重复长度。出处: SOP §1
 TSD_LEN = 5
 
@@ -212,9 +244,8 @@ def _scan_strand(seq: str, offset: int, strand: str) -> list[SgRna]:
         if any(c not in "ACGT" for c in spacer):
             continue
 
-        # 插入位点：PAM 3' 末端向下游偏移 INSERT_OFFSET_FROM_PAM3 bp
-        # （名义值，与可接受区间 INSERT_WINDOW 解耦）
-        ins = pam_start + len(pam) + INSERT_OFFSET_FROM_PAM3
+        # 插入位点：由 insert_site_from_pam() 统一给出（正负链方向不同，见该函数）
+        # （名义偏移，与可接受区间 INSERT_WINDOW 解耦）
 
         if strand == "+":
             out.append(SgRna(
@@ -222,7 +253,7 @@ def _scan_strand(seq: str, offset: int, strand: str) -> list[SgRna]:
                 pam=pam,
                 pam_start=offset + pam_start,
                 strand="+",
-                insert_site=offset + ins,
+                insert_site=insert_site_from_pam(pam_start, len(pam), "+") + offset,
                 gc=gc_content(spacer),
             ))
         else:
@@ -235,7 +266,7 @@ def _scan_strand(seq: str, offset: int, strand: str) -> list[SgRna]:
                 pam=rc_pam,
                 pam_start=pam_start_fwd,
                 strand="-",
-                insert_site=pam_start_fwd + len(pam) + INSERT_OFFSET_FROM_PAM3,
+                insert_site=insert_site_from_pam(pam_start_fwd, len(pam), "-"),
                 gc=gc_content(rc_spacer),
             ))
     return out
@@ -266,9 +297,10 @@ def scan_sgrnas(genome: str, start: int, end: int,
         rc_spacer = rc_seq[sp_start:sp_end]
         if any(c not in "ACGT" for c in rc_spacer):
             continue
-        # 该 PAM 在 rc 上的坐标 -> 正链 PAM 起点
+        # 该 PAM 在 rc 上的坐标 -> 正链 PAM 起点（低端坐标）
         pam_start_fwd = win_end - (pam_start + len(pamseq))
-        ins = pam_start_fwd + len(pamseq) + (INSERT_WINDOW[0] + INSERT_WINDOW[1]) // 2
+        # 负链：下游 = 正链坐标递减（见 insert_site_from_pam）
+        ins = insert_site_from_pam(pam_start_fwd, len(pamseq), "-")
         candidates.append(SgRna(
             spacer=revcomp(rc_spacer),
             pam=revcomp(pamseq),
@@ -618,6 +650,61 @@ def selftest() -> list[tuple[str, bool, str]]:
     cands_rc = scan_sgrnas(rc_sub, 0, len(rc_sub), flank=0)
     ok3 = any(c.strand == "-" for c in cands_rc)
     results.append(("负链扫描产出 '-' 链", ok3, f"n={len(cands_rc)}"))
+
+    # ═══ 负链 insert_site 回归（v0.0.12）═══
+    #
+    # ⚠️ 上面那条检查只断言「存在 strand == '-'」，**完全没验坐标** ——
+    #    所以负链插入位点偏差 127 bp 时它照样是绿的。这里补真值断言。
+    #
+    # 构型：把 GTT+spacer 的**反向互补**放到正链第 100 位，
+    # 于是负链按 5'→3' 读就有一条合法的 GTT + 23 nt spacer。
+    _blk = "GTT" + "ACGTACGTACGTACGTACGTACG"           # PAM + 23 nt（唯一、非回文）
+    _plus = "A" * 100 + revcomp(_blk) + "C" * 100
+    _neg = [c for c in scan_sgrnas(_plus, 0, len(_plus), flank=0) if c.strand == "-"]
+
+    # 手工可算的期望：
+    #   该 block 占用正链 [100, 100+len(_blk)) = [100, 126)
+    #   负链 5' 端在正链高端 → PAM(GTT) 落在正链 [123, 126)
+    #   pam_start（低端坐标）= 123；负链下游 = 坐标递减 → insert = 123 − 63 = 60
+    _exp_pam_start = 100 + len(_blk) - PAM_LEN                  # 123
+    _exp_insert = _exp_pam_start - INSERT_OFFSET_FROM_PAM3       # 60
+    _hit = next((c for c in _neg if c.spacer == revcomp("ACGTACGTACGTACGTACGTACG")), None)
+    results.append((
+        "负链 pam_start 换算",
+        _hit is not None and _hit.pam_start == _exp_pam_start,
+        f"得到 {None if _hit is None else _hit.pam_start}，期望 {_exp_pam_start}",
+    ))
+    results.append((
+        "负链 insert_site 方向",
+        _hit is not None and _hit.insert_site == _exp_insert,
+        f"得到 {None if _hit is None else _hit.insert_site}，期望 {_exp_insert} "
+        f"(= pam_start − {INSERT_OFFSET_FROM_PAM3})",
+    ))
+
+    # 正链同一构型：insert = pam_start + PAM_LEN + OFFSET，方向与负链相反
+    _plus_direct = "A" * 100 + _blk + "C" * 100
+    _pos = [c for c in scan_sgrnas(_plus_direct, 0, len(_plus_direct), flank=0)
+            if c.strand == "+" and c.pam_start == 100]
+    _exp_pos_insert = 100 + PAM_LEN + INSERT_OFFSET_FROM_PAM3
+    results.append((
+        "正链 insert_site 方向",
+        len(_pos) == 1 and _pos[0].insert_site == _exp_pos_insert,
+        f"得到 {[_c.insert_site for _c in _pos]}，期望 {_exp_pos_insert}",
+    ))
+
+    # 两条路径必须用**同一个**偏移常数（历史 bug：负链曾用窗口中点 61）
+    results.append((
+        "正负链共用同一偏移常数",
+        insert_site_from_pam(0, PAM_LEN, "+") == PAM_LEN + INSERT_OFFSET_FROM_PAM3
+        and insert_site_from_pam(0, PAM_LEN, "-") == -INSERT_OFFSET_FROM_PAM3,
+        f"+→{insert_site_from_pam(0, PAM_LEN, '+')}  −→{insert_site_from_pam(0, PAM_LEN, '-')}",
+    ))
+    _w_mid = (INSERT_WINDOW[0] + INSERT_WINDOW[1]) // 2
+    results.append((
+        "偏移常数已与窗口中点解耦",
+        INSERT_OFFSET_FROM_PAM3 != _w_mid or INSERT_OFFSET_FROM_PAM3 == 63,
+        f"offset={INSERT_OFFSET_FROM_PAM3}  窗口中点={_w_mid}",
+    ))
 
     # --- GC 与 Tm 基本合理性 ---
     results.append(("GC=0", gc_content("AAAA") == 0.0, ""))

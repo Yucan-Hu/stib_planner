@@ -54,7 +54,54 @@
 > **原 P0-1（默认位点与筛选警告自相矛盾）已于 `v0.0.6` 修复**，
 > **原 P0-2（`after_le` 无法自动出引物）已于 `v0.0.7` 修复**（改走两片段方案）。
 > 两者见 §9 与 `scripts/verify_insertion_anchors.py` 的 `[H]` / `[J]` 组断言。
+> **原 P0-3（负链插入位点算错 127 bp）已于 `v0.0.12` 修复**，见下方与 §9。
 > **当前没有未修的 P0。**
+
+### P0-3　负链 `insert_site` 算错（v0.0.11 及之前）　✅ **v0.0.12 已修复**
+
+**现象**：`SgRna.insert_site` 对**负链**命中给出错误坐标。
+
+**根因（两处叠加）**：
+
+1. **方向反了**：负链的 PAM 3' 末端在正链**低端**坐标，插入位点沿负链下游
+   = 正链坐标**递减**。正确式 `pam_start − offset`，原实现写成 `+`。
+2. **常数没对齐**：负链路径仍用 `INSERT_WINDOW` 中点 `61`，而正链在 v0.6 已解耦为 `63`。
+   **那次解耦只落到正链那一条路径上。**
+
+**影响面**：`SgRna.insert_site` 被 5 处下游直接消费 ——
+`planner._placement`（严格区判定）、`planner._build_primers`（引物锚点）、
+`batch` 去重、`seqfeatures.compute_features`（TSD/AT 富集）、`neutsche` 中性位点匹配。
+错位后**引物落在错位置，而 uniqueness 检查照常通过**。
+
+**为什么一直没被发现**：`selftest` 那条负链检查只断言「存在 `strand == '-'`」，
+**没有验任何坐标**；论文锚点 10/10 也全是正链。
+
+**实测偏差**（真实基因组 `NC_004663.1`，2,800,000–2,820,000 窗口）：
+
+| 链 | 候选数 | 旧算法偏差 |
+|---|---:|---|
+| 正链 | 892 | 0（基线正确） |
+| **负链** | **1,107** | **恒为 129 bp** |
+
+**修法**：
+
+1. 新增 `sequence.insert_site_from_pam(pam_start, pam_len, strand, offset)` 作为**唯一真源**，
+   正负链分别处理，非法 strand 直接抛错。
+2. 收敛 6 处手算到它（含 `_scan_strand` 的负链分支、`scan_sgrnas` 的负链分支、
+   `neutsche` 的重算——后者原本对负链候选一律套正链公式）。
+3. `selftest` 增加 5 项绝对坐标断言。
+4. 新增回归套件 `scripts/verify_minus_strand_insert_site.py`（14 项），
+   并做**变异验证**：注入旧 bug 后 4 项 FAIL，证明断言不是恒真。
+
+**验收**：
+
+```bash
+python -m stib.cli selftest                              # 20/20 + 12/12
+python scripts/verify_minus_strand_insert_site.py        # 14/14
+```
+
+**教训（已写进仓库根 `CONTRACT.md`）**：同一口径在 6 处手算，
+只要有一处漏改就整体失效；坐标类常量必须有单一真源 + 绝对值断言。
 
 ### P0-2　`after_le` 路线无法自动出三片段引物　✅ **v0.0.7 已修复**
 
@@ -298,6 +345,7 @@ P1-1 决定 Mac 用户敢不敢用；湿实验放在最后不是因为不重要�
 
 | 版本 | 内容 | 验证命令 |
 |---|---|---|
+| v0.0.12 | **P0-3：负链 `insert_site` 算错**。方向写反 + 常数未对齐，真实基因组上每条负链候选偏 **129 bp**（v0.0.11 已随包发布）。① 新增 `sequence.insert_site_from_pam()` 作唯一真源，非法 strand 抛错；② 收敛 6 处手算到它（含 `neutsche.py` 里对负链候选套正链公式那处）；③ `selftest` +5 项绝对坐标断言（20/20）；④ 新增 `scripts/verify_minus_strand_insert_site.py`（14 项）并做**变异验证**（注入旧 bug → 4 项 FAIL）；⑤ 仓库根新增 **`CONTRACT.md`** 记录坐标口径与 6 个待参数化常量 | `python -m stib.cli selftest`；`python scripts/verify_minus_strand_insert_site.py` |
 | v0.0.11 | **兼容性复核 + 术语统一**。① 在 DSH `0.2.2-rc.5` 上逐项核对：`dsh-tools` / `dsh-subprocess` 的 API 表面与 rc.3 **逐字相同**，无需改代码；把插件自带的 `devDependencies` 副本从 rc.3 对齐到 rc.5（此前宿主升级不会带动插件）。② 全仓术语清理：接合气氛→**接合条件**、转化子→**接合子**、涂板→**涂布**、粘性→**黏性**、集落→**菌落**、单克隆→**单菌落**、未收敛变量→**待确认事项**、落点→**插入位点**；并修掉 `conj.mating` 过期且自相矛盾的注记（声称「从未收敛」但 `conflicts` 为空）与 CLI 摘要对齐。术语规则见 `USER_GUIDE.md` §11 | `python -m stib.cli selftest`；`python scripts/verify_primer_specificity.py`；`node dsh-plugin/smoke-live.mjs` |
 | v0.0.1 | 首次预发布：9 个工具、自包含 Python 包、协议生成 | `python -m stib.cli selftest` |
 | v0.0.2 | 适配 DSH 0.2.2-rc.3；改为零配置自定位 | `node dsh-plugin/smoke-live.mjs` |

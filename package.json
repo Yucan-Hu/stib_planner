@@ -1,6 +1,6 @@
 {
   "name": "dsh-stib-planner",
-  "version": "0.0.11",
+  "version": "0.0.12",
   "description": "STIB Planner for DeepSeek Harness — 拟杆菌 STIB 基因编辑方案生成器（位点决策 / 全基因组脱靶 / 引物设计 / cargo 组装 / 定制协议）",
   "type": "module",
   "main": "./dsh-plugin/lib/index.js",

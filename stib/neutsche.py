@@ -310,12 +310,13 @@ def sgrnas_for_neutral_site(seq: str, site: NeutralSite, *,
     为某个中性位点找 STIB sgRNA，使**预测插入位点落在该区间内**。
 
     做法：在插入点附近 `window` bp 内扫描 GTN PAM，
-    对每个候选计算预测插入位点（PAM 起点 + 偏移），只保留落在
+    对每个候选取其**已算好的** `insert_site`（正负链方向不同，
+    见 `sequence.insert_site_from_pam`），只保留落在
     [site.start + margin, site.end - margin] 内的。
 
     返回 [{spacer, pam, pam_start, insert_site, distance_to_center}]。
     """
-    from .sequence import scan_sgrnas, PAM_LEN, INSERT_OFFSET_FROM_PAM3
+    from .sequence import scan_sgrnas
 
     lo = max(0, site.start)
     hi = min(len(seq), site.end)
@@ -326,8 +327,9 @@ def sgrnas_for_neutral_site(seq: str, site: NeutralSite, *,
                         min(len(seq), site.insert_pos + window), flank=0)
     out: list[dict] = []
     for c in cands:
-        # 预测插入位点 = PAM 起点 + PAM 长度 + 名义偏移
-        pred = c.pam_start + PAM_LEN + INSERT_OFFSET_FROM_PAM3
+        # ⚠️ 必须用 c.insert_site，不能自己按正链公式重算 ——
+        #    负链的插入位点是「PAM 低端坐标 − 偏移」，重算会把负链候选全判错。
+        pred = c.insert_site
         if not (ok_lo <= pred <= ok_hi):
             continue
         out.append({
